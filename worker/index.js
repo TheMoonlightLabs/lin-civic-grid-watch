@@ -94,7 +94,16 @@ async function handleSolar(url) {
   const lat = Number(latStr);
   const lon = Number(lonStr);
 
-  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+  if (
+    latStr.trim() === "" ||
+    lonStr.trim() === "" ||
+    !Number.isFinite(lat) ||
+    lat < -90 ||
+    lat > 90 ||
+    !Number.isFinite(lon) ||
+    lon < -180 ||
+    lon > 180
+  ) {
     return jsonResponse({ ok: false, error: "Invalid lat/lon bounds (lat: -90..90, lon: -180..180)" }, 400);
   }
 

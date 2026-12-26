@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civic Grid Watch — Open Climate & Grid Carbon-Intensity</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; --ok: #4ade80; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 2rem; line-height: 1.5; }
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 { margin-bottom: 0.25rem; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+    .card { background: var(--card); border-radius: 10px; padding: 1.25rem; border: 1px solid #334155; }
+    .metric { font-size: 2rem; font-weight: 700; color: var(--accent); }
+    .badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; background: #064e3b; color: var(--ok); }
+    pre { background: #020617; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.85rem; }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Civic Grid Watch</h1>
+    <p class="subtitle">Reproducible open climate &amp; UK National Grid carbon-intensity cross-verification.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>UK Grid Carbon Intensity</h3>
+        <div id="intensity" class="metric">Loading...</div>
+        <div id="status" class="badge">checking</div>
+      </div>
+      <div class="card">
+        <h3>Zero-Carbon Share</h3>
+        <div id="zerocarbon" class="metric">Loading...</div>
+        <div id="renewable" style="color: var(--muted);">Renewable: --%</div>
+      </div>
+      <div class="card">
+        <h3>London Solar Radiation</h3>
+        <div id="solar" class="metric">Loading...</div>
+        <div id="temp" style="color: var(--muted);">Temp: -- °C</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top: 1rem;">
+      <h3>Live API Endpoints</h3>
+      <p>Powered by Cloudflare Workers &amp; public datasets (UK Carbon Intensity API + Open-Meteo):</p>
+      <pre id="raw">Fetching live JSON...</pre>
+    </div>
+  </div>
+  <script>
+    const API_BASE = "https://an-lin-civic-grid-api.moonlightlabs.workers.dev";
+    async function load() {
+      try {
+        const [gridRes, solarRes] = await Promise.all([
+          fetch(`${API_BASE}/v1/grid/uk`),
+          fetch(`${API_BASE}/v1/solar?lat=51.5074&lon=-0.1278`)
+        ]);
+        const grid = await gridRes.json();
+        const solar = await solarRes.json();
+        const actual = grid.intensity_gco2_kwh?.actual ?? grid.intensity_gco2_kwh?.forecast ?? "--";
+        document.getElementById("intensity").textContent = `${actual} gCO₂/kWh`;
+        document.getElementById("status").textContent = `${grid.verification?.status || "ok"} (${grid.intensity_gco2_kwh?.index || ""})`;
+        document.getElementById("zerocarbon").textContent = `${grid.generation_summary?.zero_carbon_pct ?? "--"}%`;
+        document.getElementById("renewable").textContent = `Renewable: ${grid.generation_summary?.renewable_pct ?? "--"}% | Fossil: ${grid.generation_summary?.fossil_pct ?? "--"}%`;
+        document.getElementById("solar").textContent = `${solar.shortwave_radiation_wm2 ?? "--"} W/m²`;
+        document.getElementById("temp").textContent = `Temp: ${solar.temperature_2m_c ?? "--"} °C`;
+        document.getElementById("raw").textContent = JSON.stringify({ grid, solar }, null, 2);
+      } catch (e) {
+        document.getElementById("raw").textContent = "Error fetching live data: " + e.message;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>
